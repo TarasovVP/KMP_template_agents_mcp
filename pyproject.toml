@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kmp-tools"
+version = "0.1.0"
+description = "Typed MCP tools for the agents of a Kotlin Multiplatform harness"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["mcp>=2.3,<3"]
+
+[project.scripts]
+kmp-tools = "kmp_tools.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=9.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["kmp_tools"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
