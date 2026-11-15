@@ -1,7 +1,7 @@
 # KMP agents harness
 
 Five independent git repositories. `KMP_template_shared` is the KMP module; the other four are native consumers.
-The harness root (the directory with this file) is itself a repository too (the harness: `scripts/`, `.claude/agents/`, `logs/`).
+The harness root (the directory with this file) is itself a repository too (the harness: `scripts/`, `kmp_tools/`, `.claude/agents/`, `logs/`).
 
 | Directory | What it is | Build |
 |---|---|---|
@@ -35,5 +35,5 @@ If a task does not change shared, shared-agent and `propagate.sh` are skipped.
 An agent that needs an edit outside its directory does not work around the restriction; it writes the edit into `NOT_DONE` of its report.
 
 ## Orchestrator only
-`scripts/propagate.sh`, `scripts/build-all.sh`, `scripts/check-propagation.sh`, any `publish*`, any `git commit`, changes under `scripts` and `.claude` of the harness root.
+`scripts/propagate.sh`, `scripts/build-all.sh`, `scripts/check-propagation.sh`, any `publish*`, any `git commit`, changes under `scripts`, `kmp_tools` and `.claude` of the harness root.
 Platform agents verify their work only by building their own project and return a report in the format from their definition.

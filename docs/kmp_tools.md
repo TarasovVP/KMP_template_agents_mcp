@@ -1,0 +1,117 @@
+# kmp_tools
+
+A small MCP server that gives the agents typed tools instead of Bash. With no Bash, the whitelist is the tool list itself:
+there is no command line to parse and nothing to work around.
+
+```
+kmp-tools serve --root <harness> --role <orchestrator|shared|android|ios|desktop|web>
+kmp-tools build-all [--root <harness>] [--propagate]
+```
+
+The root comes from `--root`, else from `$KMP_AGENTS_ROOT`. One server process serves one role and registers only that
+role's tools: an `ios` session does not see `build_android` at all. [policy.py](../kmp_tools/policy.py) is the single
+source of truth.
+
+## Tools by role
+
+| Role | Tools |
+|---|---|
+| every role | `search(pattern, path)`, `list_files(path, glob)`, `git_status(repo)`, `git_diff(repo)`, `contract()`, `exported_api(platform, source)` |
+| shared | `build_shared(task: assemble\|xcframework\|js)`, `smoke_web(mode: browser\|node)` |
+| android | `build_android(target: assemble\|test)` |
+| ios | `build_ios()` |
+| desktop | `build_desktop()`, `smoke_desktop()` |
+| web | `build_web()`, `npm_install_web()` (always `--ignore-scripts`), `smoke_web(mode)` |
+| orchestrator | `propagate()`, `build_all()`, `commit(repo, paths, message)` |
+
+`repo` is one of `harness, shared, android, ios, desktop, web`. `git_status` and `git_diff` accept only the role's own
+repository, except for the orchestrator, which sees all six.
+
+Reading is limited to the harness root. `search` and `list_files` skip build output and `node_modules` unless the path
+points inside them. `search` returns at most 100 matches, `list_files` at most 500 files.
+
+`exported_api` reads what shared really exports: `platform` is `swift` (from `shared.h`) or `js` (from the `.d.ts`).
+`source: consumed` (default) is what the app builds against; `source: built` is what shared last built, before
+`propagate`. For `js` both are the same files, because web links to shared's build directory.
+
+## Results
+
+Every build and smoke tool, and `propagate`, returns:
+
+```json
+{"ok": false, "duration_s": 12.3, "log_path": ".../logs/<stamp>/ios.log",
+ "errors": [{"file": "/.../ContentView.swift", "line": 11, "message": "value of type ..."}],
+ "tail": "last 30 lines"}
+```
+
+One format for four toolchains: Kotlin `e: file:///…`, javac/Maven `[ERROR] /…java:[L,C]`, Swift/clang `…: error:`,
+Vite/npm, and the smoke checks. At most 20 errors. When a Gradle build fails without a source error, the "What went
+wrong" block is reported; a dependency missing in Maven's offline mode gets an explicit message. If nothing matches,
+`errors` is empty and `tail` has to do. The full output is in `log_path`.
+
+`build_all` returns `{ok, projects: [{name, ok, errors, log_path, duration_s}]}`; a failed project also has `tail`.
+It runs the same commands as v1's `build-all.sh`. The single-platform tools run the commands of the v1 skills
+(for example `-quiet` for `xcodebuild`). All of them are written down in [core.py](../kmp_tools/core.py).
+
+## Commit gate
+
+In v1 "commit only on a green build" was a sentence in the orchestrator's prompt. Here `commit` refuses unless:
+
+1. the last `build_all` was green;
+2. all six repositories are as that run left them: same `HEAD`, index, tracked and untracked files
+   (the server's own commits update the entry of the committed repository, so several commits in a row work);
+3. shared's build inputs are unchanged since the last successful `propagate`. This is by content, so committing shared
+   does not require propagating again. A `propagate` run by hand through `scripts/propagate.sh` is not recorded.
+
+`propagate` clears the green state: run `build_all` after it. The state is in `logs/mcp-state.json`.
+`build_all` from the command line records it too.
+
+`commit` takes explicit paths relative to the repository: no `.`, options, globs or pathspec magic, nothing outside the
+repository, and never anything under `xcuserdata/`, `.idea/`, `logs/` or `.build/` (also checked for every file inside a
+directory you pass). Other staged files stay staged and are not committed. There are no push, reset or checkout tools.
+
+## Denials
+
+Every refusal, including a call to a tool the role does not have and an argument outside an enum, is appended to
+`logs/hook-denials.jsonl` in the format of the v1 hooks, with `"source": "mcp"`. The message says what to do next:
+agents put the need into `NOT_DONE`, the orchestrator tells the user.
+
+## Long builds and client timeouts
+
+**Calls longer than 2 minutes move to the background.** In Claude Code, an MCP call made by the main conversation that
+runs for more than two minutes becomes a background task, and the model carries on before it has the result. A full
+`propagate` or `build_all` takes longer than that, so an orchestrator must not assume the call has finished.
+`CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0` turns this off. This repository does not configure it yet (step 03 will).
+
+Other limits on the client side:
+
+| Setting | Bounds | Default |
+|---|---|---|
+| `timeout` in the server's `.mcp.json` entry (ms) | wall clock of one call | unset |
+| `MCP_TOOL_TIMEOUT` (ms) | wall clock of one call, all servers | about 28 hours |
+| `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (ms, `0` off) | a stdio call with no response or progress | 30 minutes |
+| `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` (ms, `0` off) | when a running call moves to the background | 2 minutes |
+
+This server sends no progress notifications, so the idle limit applies to a very long `build_all`. These values are from
+the Claude Code documentation ([MCP](https://code.claude.com/docs/en/mcp),
+[environment variables](https://code.claude.com/docs/en/env-vars)), read for Claude Code 2.1.332; they were not measured.
+
+On the server side every command has a 45 minute limit (`TIMEOUT_S` in `core.py`), after which its process group is
+killed.
+
+## Limits
+
+- The Kotlin, javac and Swift parsers are tested on hand-written lines, not on captured failures (see
+  [tests/fixtures](../tests/fixtures/README.md)).
+- The gate looks at git and shared's inputs. It does not see `~/.m2`, which the harnesses of this series share:
+  another harness can replace `shared-android:1.0` or `shared-jvm:1.0` after your `propagate`.
+- Ignored files are not part of the fingerprint.
+- The fingerprint is taken when `build_all` finishes: an edit made while it runs counts as built. Run it only when no agent
+  is still working.
+- `exported_api` is a line-based reading of generated files, not a compiler front end.
+- If the server process is killed during a build, the build keeps running.
+
+## Library versions
+
+Checked against `mcp` 2.3.0 (`MCPServer`, which replaced `FastMCP` in 2.x; the server overrides `MCPServer.call_tool`
+to log refusals; tools return `dict[str, Any]` to get structured output) on Python 3.12.
