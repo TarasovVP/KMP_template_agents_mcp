@@ -4,7 +4,7 @@ import os
 import sys
 
 from .core import Harness, new_stamp
-from .policy import ROLES
+from .policy import SERVER_ROLES
 
 
 def build_all(harness: Harness, propagate: bool) -> int:
@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kmp-tools", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="run the MCP server on stdio")
-    serve.add_argument("--role", required=True, choices=ROLES)
+    serve.add_argument("--role", required=True, choices=SERVER_ROLES)
     full = commands.add_parser("build-all", help="build and check all five projects")
     full.add_argument("--propagate", action="store_true", help="run propagate first")
     for command in (serve, full):

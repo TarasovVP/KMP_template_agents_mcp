@@ -1,4 +1,4 @@
-"""MCP server: one process per role, which registers only that role's tools (see policy.py)."""
+"""MCP server: it registers only the tools of its role (see policy.py); the role 'all' has every tool."""
 import json
 from typing import Any, Literal
 
@@ -27,7 +27,7 @@ def _tool_functions(harness: Harness, role: str) -> dict:
         return reading.list_files(root, path, glob)
 
     def git_status(repo: Repo) -> str:
-        """git status of a repository. Roles other than the orchestrator may ask about their own only."""
+        """git status of a repository. Agents ask about their own; only the orchestrator looks at the others."""
         return harness.git_status(role, repo)
 
     def git_diff(repo: Repo) -> str:
@@ -106,7 +106,7 @@ class HarnessServer(MCPServer):
             cause = error.__cause__
             target = json.dumps(arguments, ensure_ascii=False)
             if name not in self.allowed:
-                reason = f"{self.role} has no tool '{name}'."
+                reason = f"the role '{self.role}' has no tool '{name}'."
             elif isinstance(cause, Denied):
                 reason, target = str(cause), cause.target or target
             elif isinstance(cause, ValidationError):

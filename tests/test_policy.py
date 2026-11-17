@@ -20,6 +20,13 @@ def test_tools_per_role(role):
     assert set(policy.tools_for(role)) == COMMON | EXTRA[role]
 
 
+def test_all_is_every_tool_once_and_every_repo_but_no_write_dir(tmp_path):
+    tools = policy.tools_for("all")
+    assert set(tools) == COMMON.union(*EXTRA.values()) and len(tools) == len(set(tools))
+    assert policy.repos_for("all") == tuple(policy.REPO_DIRS)
+    assert not policy.can_write("all", tmp_path, tmp_path / "KMP_template_ios" / "x")
+
+
 def test_unknown_role():
     with pytest.raises(ValueError):
         policy.tools_for("admin")

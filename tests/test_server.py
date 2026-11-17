@@ -35,6 +35,19 @@ def test_a_role_sees_only_its_tools(root, role):
     assert all(t.description for t in tools)
 
 
+def test_all_serves_every_tool_and_any_repository(root):
+    tools, [status] = session(root, "all", ("git_status", {"repo": "web"}))
+    assert sorted(t.name for t in tools) == sorted(policy.tools_for("all"))
+    assert not status.is_error
+
+
+def test_a_refusal_of_the_shared_server_does_not_guess_who_called(root):
+    _, [result] = session(root, "all", ("search", {"pattern": "x", "path": "/etc"}))
+    assert result.is_error and "NOT_DONE" in text(result) and "tell the user" in text(result)
+    [entry] = denials(root)
+    assert entry["agent_type"] == "unknown" and entry["scope"] == "all"
+
+
 def test_arguments_are_enums(root):
     tools, _ = session(root, "shared")
     schema = {t.name: t.input_schema["properties"] for t in tools}

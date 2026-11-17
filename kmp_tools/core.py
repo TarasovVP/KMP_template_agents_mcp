@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .diagnostics import ANSI, parse
-from .policy import REPO_DIRS, is_inside, repos_for
+from .policy import ALL, REPO_DIRS, is_inside, repos_for
 
 SCRIPTS = Path(__file__).parent / "scripts"
 TIMEOUT_S = 45 * 60          # per command: a cold Kotlin/Native or Xcode build takes many minutes
@@ -83,12 +83,18 @@ class Harness:
 
     def deny(self, role: str, tool: str, target: str, reason: str) -> str:
         """Log a refusal in the format of scripts/hooks/lib.sh and return the message for the agent."""
-        advice = ("Do not work around the restriction: tell the user what you needed and why." if role == "orchestrator"
-                  else "Do not work around the restriction: put what you need in NOT_DONE of your report "
-                       "and return it to the orchestrator.")
-        message = f"DENIED: {reason}\n{advice}"
+        if role == "orchestrator":
+            agent, advice = role, "tell the user what you needed and why."
+        elif role == ALL:    # one server for the whole team: the caller is unknown
+            agent = "unknown"
+            advice = ("put what you need in NOT_DONE of your report and return it to the orchestrator "
+                      "(the orchestrator: tell the user).")
+        else:
+            agent = f"{role}-agent"
+            advice = "put what you need in NOT_DONE of your report and return it to the orchestrator."
+        message = f"DENIED: {reason}\nDo not work around the restriction: {advice}"
         entry = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                 "agent_type": role if role == "orchestrator" else f"{role}-agent", "scope": role,
+                 "agent_type": agent, "scope": role,
                  "tool_name": tool, "target": target[:300], "reason": message.splitlines()[0][:300], "source": "mcp"}
         try:  # logging never changes the decision
             log = self.root / "logs" / "hook-denials.jsonl"

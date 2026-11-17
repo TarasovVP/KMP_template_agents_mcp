@@ -23,28 +23,34 @@ ROLE_TOOLS = {
 }
 
 ROLES = tuple(ROLE_TOOLS)
+# One server for the whole team (v2): every tool, every repository. It cannot tell its callers apart, so who gets
+# which tool is decided by the 'tools:' list of each agent file (tests/test_agents.py keeps those equal to ROLE_TOOLS).
+ALL = "all"
+SERVER_ROLES = ROLES + (ALL,)
 
 
 def _check(role: str) -> None:
-    if role not in ROLE_TOOLS:
-        raise ValueError(f"unknown role {role!r}, expected one of: {', '.join(ROLES)}")
+    if role not in SERVER_ROLES:
+        raise ValueError(f"unknown role {role!r}, expected one of: {', '.join(SERVER_ROLES)}")
 
 
 def tools_for(role: str) -> tuple[str, ...]:
     _check(role)
+    if role == ALL:
+        return tuple(dict.fromkeys(tool for each in ROLES for tool in tools_for(each)))
     return COMMON_TOOLS + ROLE_TOOLS[role]
 
 
 def repos_for(role: str) -> tuple[str, ...]:
     """Repositories whose git status and diff the role may see."""
     _check(role)
-    return tuple(REPO_DIRS) if role == "orchestrator" else (role,)
+    return tuple(REPO_DIRS) if role in ("orchestrator", ALL) else (role,)
 
 
 def write_dir(role: str, root: str | os.PathLike) -> Path | None:
     """The only directory the role may edit, or None if it edits nothing."""
     _check(role)
-    if role == "orchestrator":
+    if role in ("orchestrator", ALL):
         return None
     return Path(os.path.realpath(root)) / REPO_DIRS[role]
 
