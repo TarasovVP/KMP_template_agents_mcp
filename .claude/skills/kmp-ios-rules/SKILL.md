@@ -9,25 +9,21 @@ A SwiftUI app. shared is used as `import shared` (`SystemInfo().getInfo()` in `C
 Edit only inside `KMP_template_ios` in the harness root.
 
 ## Searching
-Use `find` and `grep` through Bash (there is no Glob/Grep on this machine), with the pattern in single quotes, for example `grep -rn 'SystemInfo' KMP_template_ios`.
-Paths must be inside the harness root; no `-exec`, `-delete`, pipes or double quotes.
+Use `search(pattern, path)` (a Python regex) and `list_files(path, glob)`, then Read; for example `search("SystemInfo", "KMP_template_ios")`.
+Paths are relative to the harness root and cannot leave it. Build output and `node_modules` are skipped unless the path points inside them.
 
 ## How shared arrives
 The prebuilt binary `Packages/KMPTemplate/shared.xcframework` is attached as a local SPM package (`Package.swift`, `.binaryTarget`). shared supports CocoaPods through its podspec for external consumers; KMP_template_ios connects shared via SPM; do not touch the podspec or the `cocoapods` block without a separate task.
-Do not touch `Packages/KMPTemplate/.shared-rev` or the XCFramework itself: the orchestrator updates them through `propagate.sh`.
-Look up the shared API in `Packages/KMPTemplate/shared.xcframework/ios-arm64/shared.framework/Headers/shared.h`; if the symbol you need is missing, that is a task for shared-agent - put it in `NOT_DONE`.
+Do not touch `Packages/KMPTemplate/.shared-rev` or the XCFramework itself: the orchestrator updates them with `propagate()`.
+Look up the shared API with `exported_api(platform="swift")`, which reads the header (`Packages/KMPTemplate/shared.xcframework/ios-arm64/shared.framework/Headers/shared.h`); if the symbol you need is missing, that is a task for shared-agent - put it in `NOT_DONE`.
 
-## Build (from the harness root)
-Build with `-quiet`:
-`xcodebuild -project KMP_template_ios/KMP_template_ios.xcodeproj -scheme KMP_template_ios -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-dd CODE_SIGNING_ALLOWED=NO -quiet build`
-(Release: add `-configuration Release`.) There is no test target.
+## Build
+`build_ios()` builds the app for the iOS Simulator (Debug, unsigned, derived data in `.build/ios-dd`). There is no Release build and no test target.
 
-## Note
-Kotlin/Native strings are stored in the binary as UTF-16LE: plain `strings` does not find them.
+## Tools (instead of commands)
+- `build_ios()`.
+- `git_status(repo="ios")`, `git_diff(repo="ios")`: your own changes.
+- `contract()`, `exported_api(platform="swift", source)`: what shared exports.
+There is no shell. A result is `{ok, errors, tail, log_path}`: `errors` has file, line and message; the full output is in `log_path` (Read it).
 
-## Running commands
-- `xcodebuild -project KMP_template_ios/KMP_template_ios.xcodeproj -scheme KMP_template_ios -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-dd CODE_SIGNING_ALLOWED=NO -quiet build`
-
-Run it exactly like this. No pipes, redirects, tail, 2>&1 or echo $? — the Bash tool already returns the output and reports a non-zero exit as an error.
-
-Skill-canary: SKILL-IOS-3F8FM1
+Skill-canary: SKILL-IOS-MCP-CGN2MI

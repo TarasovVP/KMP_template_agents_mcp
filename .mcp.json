@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "kmp": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/.venv/bin/kmp-tools",
+      "args": ["serve", "--role", "all", "--root", "${CLAUDE_PROJECT_DIR:-.}"],
+      "timeout": 7200000,
+      "alwaysLoad": true
+    }
+  }
+}

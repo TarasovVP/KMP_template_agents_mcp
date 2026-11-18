@@ -8,26 +8,26 @@ description: Rules for android-agent. Preloaded into the agent; not for manual u
 A Jetpack Compose app. Edit only inside `KMP_template_android` in the harness root.
 
 ## Searching
-Use `find` and `grep` through Bash (there is no Glob/Grep on this machine), with the pattern in single quotes, for example `grep -rn 'SystemInfo' KMP_template_android/app/src`.
-Paths must be inside the harness root; no `-exec`, `-delete`, pipes or double quotes.
+Use `search(pattern, path)` (a Python regex) and `list_files(path, glob)`, then Read; for example `search("SystemInfo", "KMP_template_android/app/src")`.
+Paths are relative to the harness root and cannot leave it. Build output and `node_modules` are skipped unless the path points inside them.
 
 ## Where shared is called
 Shared is used from one place: `app/src/main/java/com/vnteam/kmp_template_android/MainActivity.kt` (`SystemInfo().getInfo()`).
 Rely only on the shared API that already exists; if you need a symbol shared does not have, put it in `NOT_DONE` for shared-agent.
 
 ## How shared arrives
-From mavenLocal (`~/.m2`): `shared-android:1.0`. Only the orchestrator publishes it (`publishToMavenLocal` via `propagate.sh`); you cannot and must not publish.
+From mavenLocal (`~/.m2`): `shared-android:1.0`. Only the orchestrator publishes it, with `propagate()`; you cannot publish.
 
-## Build and tests (from the harness root)
-`./KMP_template_android/gradlew -p KMP_template_android :app:assembleDebug :app:testDebugUnitTest --console=plain`
-Allowed tasks: `assembleDebug`, `:app:assembleDebug`, `testDebugUnitTest`, `:app:testDebugUnitTest`, `help`; flags `-q`, `--console=plain`.
+## Build and tests
+Debug only: `build_android(target="assemble")` builds the app, `build_android(target="test")` runs the debug unit tests. Run both.
 
 ## Known warning
 The `jvmTarget` warning during the build is known. Do not touch it without a separate task.
 
-## Running commands
-- `./KMP_template_android/gradlew -p KMP_template_android :app:assembleDebug :app:testDebugUnitTest --console=plain`
+## Tools (instead of commands)
+- `build_android(target)`: `assemble` or `test`.
+- `git_status(repo="android")`, `git_diff(repo="android")`: your own changes.
+- `contract()`, `exported_api(platform, source)`: what shared exports.
+There is no shell. A result is `{ok, errors, tail, log_path}`: `errors` has file, line and message; the full output is in `log_path` (Read it).
 
-Run it exactly like this. No pipes, redirects, tail, 2>&1 or echo $? — the Bash tool already returns the output and reports a non-zero exit as an error.
-
-Skill-canary: SKILL-ANDROID-HJ193Y
+Skill-canary: SKILL-ANDROID-MCP-YZA9U1
