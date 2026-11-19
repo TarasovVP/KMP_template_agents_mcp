@@ -1,17 +1,16 @@
-# Shared helpers for the guard hooks (sourced, bash 3.2 compatible).
+# Shared helpers for the guard hook (sourced, bash 3.2 compatible).
 
 . "$(dirname "${BASH_SOURCE[0]}")/../root.sh" || exit 2
 
 # log_denial <message>: append one JSON line to logs/hook-denials.jsonl (override: $HOOK_DENIAL_LOG). Never affects the decision:
-# every failure is ignored. Uses globals set by the hooks: HOOK_SCOPE (profile or directory), INPUT (hook JSON).
+# every failure is ignored. Uses globals set by the hook: HOOK_SCOPE (the allowed directory), INPUT (hook JSON).
 log_denial() {
   (
     command -v jq >/dev/null 2>&1 || exit 0
     local log="${HOOK_DENIAL_LOG:-$HARNESS_ROOT/logs/hook-denials.jsonl}"
     local at tool target
     at="$(json_get agent_type)"; tool="$(json_get tool_name)"
-    target="$(json_get tool_input.command)"
-    [ -n "$target" ] || target="$(json_get tool_input.file_path)"
+    target="$(json_get tool_input.file_path)"
     [ -n "$target" ] || target="$(json_get tool_input.notebook_path)"
     mkdir -p "$(dirname "$log")"
     jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg at "${at:-main}" --arg scope "${HOOK_SCOPE:-?}" --arg tool "$tool" \
