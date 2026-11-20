@@ -4,13 +4,16 @@ A small MCP server that gives the agents typed tools instead of Bash. With no Ba
 there is no command line to parse and nothing to work around.
 
 ```
-kmp-tools serve --root <harness> --role <orchestrator|shared|android|ios|desktop|web>
+kmp-tools serve --root <harness> --role <orchestrator|shared|android|ios|desktop|web|all>
 kmp-tools build-all [--root <harness>] [--propagate]
 ```
 
-The root comes from `--root`, else from `$KMP_AGENTS_ROOT`. One server process serves one role and registers only that
-role's tools: an `ios` session does not see `build_android` at all. [policy.py](../kmp_tools/policy.py) is the single
-source of truth.
+The root comes from `--root`, else from `$KMP_AGENTS_ROOT`. A server process registers only its role's tools: an `ios`
+server does not have `build_android` at all. [policy.py](../kmp_tools/policy.py) is the single source of truth.
+
+The role `all` has every tool and sees every repository. It is what this repository's [.mcp.json](../.mcp.json) runs: one
+server for the whole team, with each agent's `tools:` list choosing from it. What that costs is listed under
+[Limitations](../README.md#limitations) in the README. The per-role rules below describe a server started with that role.
 
 ## Tools by role
 
@@ -78,10 +81,16 @@ agents put the need into `NOT_DONE`, the orchestrator tells the user.
 
 ## Long builds and client timeouts
 
-**Calls longer than 2 minutes move to the background.** In Claude Code, an MCP call made by the main conversation that
-runs for more than two minutes becomes a background task, and the model carries on before it has the result. A full
-`propagate` or `build_all` takes longer than that, so an orchestrator must not assume the call has finished.
-`CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0` turns this off. This repository does not configure it yet (step 03 will).
+**Calls longer than 2 minutes move to the background by default.** In Claude Code, an MCP call made by the main
+conversation that runs for more than two minutes becomes a background task, and the model carries on before it has the
+result. A full `propagate` or `build_all` takes longer than that, and the orchestrator is the main conversation. This
+repository turns it off in [.claude/settings.json](../.claude/settings.json) with
+`CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0`. There is no per-server setting, and the file's `env` applies once the folder is
+trusted. According to the documentation, calls made by subagents are never moved to the background.
+
+[.mcp.json](../.mcp.json) also sets `timeout` to 2 hours, which bounds one call and keeps the 30-minute idle limit from
+cutting off a long build (this server sends no progress notifications), and `alwaysLoad`, because the agents have no
+`ToolSearch` to load deferred tools with.
 
 Other limits on the client side:
 
@@ -92,9 +101,14 @@ Other limits on the client side:
 | `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (ms, `0` off) | a stdio call with no response or progress | 30 minutes |
 | `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` (ms, `0` off) | when a running call moves to the background | 2 minutes |
 
-This server sends no progress notifications, so the idle limit applies to a very long `build_all`. These values are from
-the Claude Code documentation ([MCP](https://code.claude.com/docs/en/mcp),
-[environment variables](https://code.claude.com/docs/en/env-vars)), read for Claude Code 2.1.332; they were not measured.
+Checked with Claude Code 2.1.332 in non-interactive mode (`claude -p --agent`, with `CLAUDE_AUTO_BACKGROUND_TASKS=1`,
+which that mode needs to background anything) and a stand-in server whose tool takes 20 s: with the threshold at 5000 ms
+the call was moved to the background and the model answered without the result; with `0`, set the same way in the
+project's `.claude/settings.json`, it waited. The same runs used `${CLAUDE_PROJECT_DIR:-.}` in the command, `timeout`,
+`alwaysLoad` and a single MCP tool in the agent's `tools:`. An interactive session was not part of the check.
+
+The values in the table are from the Claude Code documentation ([MCP](https://code.claude.com/docs/en/mcp),
+[environment variables](https://code.claude.com/docs/en/env-vars)) for that version; they were not measured.
 
 On the server side every command has a 45 minute limit (`TIMEOUT_S` in `core.py`), after which its process group is
 killed.
