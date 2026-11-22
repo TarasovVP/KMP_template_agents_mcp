@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from kmp_tools import reading
-from kmp_tools.core import Denied
+from kmp_mcp import reading
+from kmp_mcp.core import Denied
 
 HEADER = '''@protocol SharedPlatformHelper;
 __attribute__((swift_name("KotlinBase")))

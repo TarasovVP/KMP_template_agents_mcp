@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from kmp_tools.diagnostics import MAX_ERRORS, parse
+from kmp_mcp.diagnostics import MAX_ERRORS, parse
 
 FIXTURES = Path(__file__).parent / "fixtures"
 HARNESS = "/Users/dev/harness"

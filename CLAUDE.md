@@ -1,7 +1,7 @@
 # KMP agents harness (v2: through MCP)
 
 Five independent git repositories. `KMP_template_shared` is the KMP module; the other four are native consumers.
-The harness root (the directory with this file) is itself a repository too (the harness: `kmp_tools/`, `scripts/`, `.claude/`, `.mcp.json`, `logs/`).
+The harness root (the directory with this file) is itself a repository too (the harness: `kmp_mcp/`, `scripts/`, `.claude/`, `.mcp.json`, `logs/`).
 
 | Directory | What it is | Build |
 |---|---|---|
@@ -36,7 +36,7 @@ An agent that needs an edit outside its directory does not work around the restr
 
 ## No shell
 No agent has Bash. They act through the tools of the `kmp` MCP server (`mcp__kmp__*`, see `.mcp.json` and
-`docs/kmp_tools.md`); each agent's `tools:` list is its whitelist. Edit and Write are limited to the agent's own project
+`docs/kmp_mcp.md`); each agent's `tools:` list is its whitelist. Edit and Write are limited to the agent's own project
 by a hook.
 
 | v1 command | v2 tool | Who |
@@ -61,5 +61,5 @@ No tool: `scripts/check-propagation.sh`, `scripts/hooks/test-guards.sh`, an iOS 
 `git log`, `git show`, `git restore`, push.
 
 ## Orchestrator only
-`propagate()`, `build_all()`, `commit()`. Changes under `kmp_tools`, `scripts`, `.claude` and `.mcp.json` of the harness
+`propagate()`, `build_all()`, `commit()`. Changes under `kmp_mcp`, `scripts`, `.claude` and `.mcp.json` of the harness
 root are made by the user, not by the agents.

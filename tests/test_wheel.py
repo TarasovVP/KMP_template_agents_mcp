@@ -10,7 +10,7 @@ import pytest
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from kmp_tools import policy
+from kmp_mcp import policy
 
 REPO = Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(shutil.which("uv") is None, reason="needs uv to build and install the wheel")
@@ -29,7 +29,7 @@ def test_installed_wheel_serves_its_role_and_ships_the_scripts(tmp_path):
     harness = tmp_path / "harness"
     harness.mkdir()
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KMP_AGENTS_ROOT", "VIRTUAL_ENV")}
-    server = StdioServerParameters(command=str(tmp_path / "venv" / "bin" / "kmp-tools"), env=env, cwd=str(tmp_path),
+    server = StdioServerParameters(command=str(tmp_path / "venv" / "bin" / "kmp-mcp"), env=env, cwd=str(tmp_path),
                                    args=["serve", "--root", str(harness), "--role", "ios"])
 
     async def talk():
@@ -42,7 +42,7 @@ def test_installed_wheel_serves_its_role_and_ships_the_scripts(tmp_path):
     assert sorted(tools) == sorted(policy.tools_for("ios"))
     assert contract.structured_content == {"exists": False}
 
-    packaged = subprocess.run([str(python), "-c", "from kmp_tools.core import SCRIPTS; print(SCRIPTS)"],
+    packaged = subprocess.run([str(python), "-c", "from kmp_mcp.core import SCRIPTS; print(SCRIPTS)"],
                               cwd=tmp_path, env=env, check=True, capture_output=True, text=True, timeout=60)
     scripts = Path(packaged.stdout.strip())
     assert scripts.is_relative_to(tmp_path / "venv")

@@ -5,8 +5,8 @@ import threading
 
 import pytest
 
-from kmp_tools import core
-from kmp_tools.core import Denied, Harness
+from kmp_mcp import core
+from kmp_mcp.core import Denied, Harness
 from conftest import git
 
 PY = sys.executable

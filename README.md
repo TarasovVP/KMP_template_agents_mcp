@@ -2,7 +2,7 @@
 
 A team of Claude Code agents that changes a Kotlin Multiplatform module and its four consumers (Android, iOS, desktop,
 web): an orchestrator and one agent per project. **No agent has a shell.** Everything goes through the typed tools of a
-small MCP server written in Python ([kmp_tools](docs/kmp_tools.md)).
+small MCP server written in Python ([kmp_mcp](docs/kmp_mcp.md)).
 
 This is v2 of [KMP_template_agents](https://github.com/TarasovVP/KMP_template_agents) (v1), where the same agents had
 Bash, restricted by hooks.
@@ -20,7 +20,7 @@ Bash, restricted by hooks.
 | Harness root | `~/kmp-agents`, hard-coded | wherever the repository is cloned |
 
 The six agents keep their names, models, turn limits, workflow and report format. Each agent's `tools:` list is checked
-against [kmp_tools/policy.py](kmp_tools/policy.py) by [a test](tests/test_agents.py), so the agent files and the server
+against [kmp_mcp/policy.py](kmp_mcp/policy.py) by [a test](tests/test_agents.py), so the agent files and the server
 cannot drift apart.
 
 ## How it fits together
@@ -52,7 +52,7 @@ flowchart LR
 | web-agent | haiku | `build_web`, `npm_install_web`, `smoke_web` |
 
 Besides these, every agent has Read; the five executing agents have Edit and Write, limited to their own project; the
-orchestrator can start those five agents. Arguments and results are described in [docs/kmp_tools.md](docs/kmp_tools.md).
+orchestrator can start those five agents. Arguments and results are described in [docs/kmp_mcp.md](docs/kmp_mcp.md).
 
 ## Requirements
 
@@ -116,7 +116,7 @@ file.
 - The edit guard covers Edit and Write only. Read is not limited to the harness root.
 - `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` cannot be set per server: it applies to every MCP server in sessions of this
   project.
-- The commit gate has its own limits, see [docs/kmp_tools.md](docs/kmp_tools.md#limits).
+- The commit gate has its own limits, see [docs/kmp_mcp.md](docs/kmp_mcp.md#limits).
 
 ## Shared machine state
 

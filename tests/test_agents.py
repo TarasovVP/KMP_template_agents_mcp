@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from kmp_tools import policy
-from kmp_tools.core import TIMEOUT_S
+from kmp_mcp import policy
+from kmp_mcp.core import TIMEOUT_S
 
 REPO = Path(__file__).resolve().parent.parent
 AGENTS = REPO / ".claude" / "agents"
@@ -131,7 +131,7 @@ def test_mcp_config():
     assert list(servers) == ["kmp"]
     kmp = servers["kmp"]
     root = "${CLAUDE_PROJECT_DIR:-.}"
-    assert kmp["command"] == f"{root}/.venv/bin/kmp-tools"
+    assert kmp["command"] == f"{root}/.venv/bin/kmp-mcp"
     assert kmp["args"] == ["serve", "--role", "all", "--root", root]
     assert kmp["alwaysLoad"] is True                       # the agents have no ToolSearch to load deferred tools
     assert kmp["timeout"] >= 2 * TIMEOUT_S * 1000          # one call may run several commands of TIMEOUT_S each

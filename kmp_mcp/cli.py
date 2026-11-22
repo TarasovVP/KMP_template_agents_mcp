@@ -1,4 +1,4 @@
-"""kmp-tools serve | build-all"""
+"""kmp-mcp serve | build-all"""
 import argparse
 import os
 import sys
@@ -34,7 +34,7 @@ def build_all(harness: Harness, propagate: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="kmp-tools", description=__doc__)
+    parser = argparse.ArgumentParser(prog="kmp-mcp", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="run the MCP server on stdio")
     serve.add_argument("--role", required=True, choices=SERVER_ROLES)

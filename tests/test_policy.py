@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from kmp_tools import policy
+from kmp_mcp import policy
 
 COMMON = {"search", "list_files", "git_status", "git_diff", "contract", "exported_api"}
 EXTRA = {

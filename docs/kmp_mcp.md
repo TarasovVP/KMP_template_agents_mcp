@@ -1,15 +1,15 @@
-# kmp_tools
+# kmp_mcp
 
 A small MCP server that gives the agents typed tools instead of Bash. With no Bash, the whitelist is the tool list itself:
 there is no command line to parse and nothing to work around.
 
 ```
-kmp-tools serve --root <harness> --role <orchestrator|shared|android|ios|desktop|web|all>
-kmp-tools build-all [--root <harness>] [--propagate]
+kmp-mcp serve --root <harness> --role <orchestrator|shared|android|ios|desktop|web|all>
+kmp-mcp build-all [--root <harness>] [--propagate]
 ```
 
 The root comes from `--root`, else from `$KMP_AGENTS_ROOT`. A server process registers only its role's tools: an `ios`
-server does not have `build_android` at all. [policy.py](../kmp_tools/policy.py) is the single source of truth.
+server does not have `build_android` at all. [policy.py](../kmp_mcp/policy.py) is the single source of truth.
 
 The role `all` has every tool and sees every repository. It is what this repository's [.mcp.json](../.mcp.json) runs: one
 server for the whole team, with each agent's `tools:` list choosing from it. What that costs is listed under
@@ -54,7 +54,7 @@ wrong" block is reported; a dependency missing in Maven's offline mode gets an e
 
 `build_all` returns `{ok, projects: [{name, ok, errors, log_path, duration_s}]}`; a failed project also has `tail`.
 It runs the same commands as v1's `build-all.sh`. The single-platform tools run the commands of the v1 skills
-(for example `-quiet` for `xcodebuild`). All of them are written down in [core.py](../kmp_tools/core.py).
+(for example `-quiet` for `xcodebuild`). All of them are written down in [core.py](../kmp_mcp/core.py).
 
 ## Commit gate
 

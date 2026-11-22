@@ -2,7 +2,7 @@ import subprocess
 
 import pytest
 
-from kmp_tools.policy import REPO_DIRS
+from kmp_mcp.policy import REPO_DIRS
 
 
 def git(repo, *args):

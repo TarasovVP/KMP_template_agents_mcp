@@ -4,9 +4,9 @@ import anyio
 import pytest
 from mcp.client import Client
 
-from kmp_tools import cli, policy
-from kmp_tools.core import Harness
-from kmp_tools.server import build_server
+from kmp_mcp import cli, policy
+from kmp_mcp.core import Harness
+from kmp_mcp.server import build_server
 from test_core import FAIL, OK, fake_plan
 
 

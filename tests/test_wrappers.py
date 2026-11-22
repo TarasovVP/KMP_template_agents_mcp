@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGED = REPO / "kmp_tools" / "scripts"
+PACKAGED = REPO / "kmp_mcp" / "scripts"
 WRAPPERS = ["propagate.sh", "check-propagation.sh", "smoke/desktop-smoke.sh", "smoke/web-smoke.sh"]
 
 
@@ -22,7 +22,7 @@ def copy(tmp_path):
     root = tmp_path.resolve() / "copy"
     shutil.copytree(REPO / "scripts", root / "scripts")
     for name in WRAPPERS:
-        stub = root / "kmp_tools" / "scripts" / name
+        stub = root / "kmp_mcp" / "scripts" / name
         stub.parent.mkdir(parents=True, exist_ok=True)
         stub.write_text(f'echo "{name} root=$KMP_AGENTS_ROOT args=$*"\n')
     return root
