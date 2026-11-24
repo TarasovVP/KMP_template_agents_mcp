@@ -16,7 +16,7 @@ Use `search(pattern, path)` (a Python regex) and `list_files(path, glob)`, then 
 Paths are relative to the harness root and cannot leave it. Build output and `node_modules` are skipped unless the path points inside them.
 
 ## Check every new public API against the four exports
-1. **JS.** Classes from commonMain are not visible outside. A top-level facade with `@JsExport` in `jsMain` is needed, like `getInfo()` and `getDeviceModel()` in `SystemInfoFacade.kt`.
+1. **JS.** Classes from commonMain are not visible outside. A top-level facade with `@JsExport` in `jsMain` is needed, like the existing ones in `SystemInfoFacade.kt`.
    If shared gains a new JS dependency, it must be declared in `KMP_template_web/package.json` (you cannot edit it), otherwise `propagate()` will fail - put it in `NOT_DONE` and mention it in the report.
 2. **Swift.** Check how the name and `suspend` look in the ObjC header (`build_shared(task="xcframework")`, then `exported_api(platform="swift", source="built")`, or Read `KMP_template_shared/shared/build/XCFrameworks/release/shared.xcframework/ios-arm64/shared.framework/Headers/shared.h`): `swift_name`, `suspend` becomes a completionHandler/async, default values, sealed hierarchies and generics are lost or changed.
 3. **Java.** Desktop calls `shared-jvm` from Java: default parameters need `@JvmOverloads`, top-level functions end up in a `<File>Kt` class (use `@file:JvmName` if needed).

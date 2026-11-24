@@ -5,7 +5,7 @@ description: Rules for ios-agent. Preloaded into the agent; not for manual use
 
 # Rules for working in KMP_template_ios
 
-A SwiftUI app. shared is used as `import shared` (`SystemInfo().getInfo()` in `ContentView.swift`).
+A SwiftUI app. shared is used as `import shared`, in `ContentView.swift`.
 Edit only inside `KMP_template_ios` in the harness root.
 
 ## Searching

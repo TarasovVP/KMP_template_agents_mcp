@@ -12,7 +12,7 @@ Use `search(pattern, path)` (a Python regex) and `list_files(path, glob)`, then 
 Paths are relative to the harness root and cannot leave it. Build output and `node_modules` are skipped unless the path points inside them.
 
 ## Where shared is called
-Shared is used from one place: `app/src/main/java/com/vnteam/kmp_template_android/MainActivity.kt` (`SystemInfo().getInfo()`).
+Shared is used from one place: `app/src/main/java/com/vnteam/kmp_template_android/MainActivity.kt`.
 Rely only on the shared API that already exists; if you need a symbol shared does not have, put it in `NOT_DONE` for shared-agent.
 
 ## How shared arrives

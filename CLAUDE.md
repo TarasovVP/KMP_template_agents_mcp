@@ -12,7 +12,7 @@ The harness root (the directory with this file) is itself a repository too (the 
 | `KMP_template_web` | Vite page | npm |
 
 ## Contract and expect/actual
-The public API lives in `KMP_template_shared/shared/src/commonMain` (currently `SystemInfo().getInfo()`).
+The current public API is whatever shared exports (its source is `KMP_template_shared/shared/src/commonMain`); no list is kept here. Check it with the `exported_api` tool: `exported_api(platform="swift")` reads the Swift header, `exported_api(platform="js")` the JS `.d.ts`.
 Platform parts are wired through `expect fun getPlatform()` with `actual` in `androidMain`, `iosMain`, `jvmMain`, `jsMain`.
 Each consumer calls shared from a single place (`MainActivity.kt`, `Main.java`, `ContentView.swift`, `app.js`).
 
