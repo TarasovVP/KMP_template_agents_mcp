@@ -20,7 +20,7 @@ The JavaFX platform `mac-aarch64` (`javafx.platform` in `pom.xml`) is set on pur
 
 ## Build and smoke
 - `build_desktop()` compiles with Maven, offline.
-- `smoke_desktop()` after the build: it prints `getInfo()` and `getDeviceModel()`, which must start with "Desktop (". Put its result in `VERIFIED_BY`.
+- `smoke_desktop()` after the build: it calls every public no-argument `String` method of `SystemInfo` and prints each value; none may throw or return an empty string, and `getDeviceModel()` must start with "Desktop (". Put its result in `VERIFIED_BY`.
 
 ## Tools (instead of commands)
 - `build_desktop()`, then `smoke_desktop()`.

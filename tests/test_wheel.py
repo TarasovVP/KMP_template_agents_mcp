@@ -47,5 +47,5 @@ def test_installed_wheel_serves_its_role_and_ships_the_scripts(tmp_path):
     scripts = Path(packaged.stdout.strip())
     assert scripts.is_relative_to(tmp_path / "venv")
     for name in ("propagate.sh", "check-propagation.sh", "smoke/desktop-smoke.sh", "smoke/web-smoke.sh",
-                 "smoke/web-smoke.mjs"):
+                 "smoke/web-smoke.mjs", "smoke/DesktopSmoke.java"):
         assert (scripts / name).is_file(), name
