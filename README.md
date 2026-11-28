@@ -14,7 +14,7 @@ Bash, restricted by hooks.
 | Acting | Bash, checked by `guard-bash.sh` | tools of the `kmp` MCP server |
 | Whitelist | about 400 lines of shell tokenizer | the `tools:` line of each agent |
 | Orchestrator | a hook that also fired inside subagents, with an `agent_id` workaround | no hooks: it has no Bash and no Edit |
-| Edits | `guard-paths.sh` | `guard-paths.sh`, unchanged |
+| Edits | `guard-paths.sh` | `guard-paths.sh`: same check, the root is no longer hard-coded |
 | Build results | console output | `{ok, errors[{file, line, message}], tail, log_path}` for all four toolchains |
 | "Commit only on green" | a sentence in the prompt | `commit` refuses otherwise |
 | Harness root | `~/kmp-agents`, hard-coded | wherever the repository is cloned |
@@ -57,8 +57,8 @@ orchestrator can start those five agents. Arguments and results are described in
 ## Requirements
 
 macOS, Xcode, JDK 17, Maven, Node 18+, Android SDK, Python 3.10+ with [uv](https://docs.astral.sh/uv/), and Claude Code.
-Checked with Claude Code 2.1.332, Python 3.12, uv 0.13.10 and `mcp` 2.3.0. (`jq` is used by the hook when installed;
-otherwise `node` is.)
+Checked with Claude Code 2.1.332, Python 3.12, uv 0.13.10 and `mcp` 2.3.0. (The hook reads its input with `jq` when
+installed, otherwise with `node`; without `jq` it still blocks, but does not log the refusal.)
 
 ## Install
 

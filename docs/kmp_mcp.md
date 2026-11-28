@@ -31,7 +31,8 @@ server for the whole team, with each agent's `tools:` list choosing from it. Wha
 repository, except for the orchestrator, which sees all six.
 
 Reading is limited to the harness root. `search` and `list_files` skip build output and `node_modules` unless the path
-points inside them. `search` returns at most 100 matches, `list_files` at most 500 files.
+points inside them. `search` returns at most 100 matches, `list_files` at most 500 files. `search` also silently skips
+binary files and files over 2 MB.
 
 `exported_api` reads what shared really exports: `platform` is `swift` (from `shared.h`) or `js` (from the `.d.ts`).
 `source: consumed` (default) is what the app builds against; `source: built` is what shared last built, before
@@ -53,16 +54,18 @@ wrong" block is reported; a dependency missing in Maven's offline mode gets an e
 `errors` is empty and `tail` has to do. The full output is in `log_path`.
 
 `build_all` returns `{ok, projects: [{name, ok, errors, log_path, duration_s}]}`; a failed project also has `tail`.
-It runs the same commands as v1's `build-all.sh`. The single-platform tools run the commands of the v1 skills
-(for example `-quiet` for `xcodebuild`). All of them are written down in [core.py](../kmp_mcp/core.py).
+It runs the same commands as v1's `build-all.sh`, except that the iOS derived data is in `<root>/.build/ios-dd` instead
+of `/tmp/kmp-ios-dd`. The single-platform tools run the commands of the v1 skills (for example `-quiet` for
+`xcodebuild`). All of them are written down in [core.py](../kmp_mcp/core.py).
 
 ## Commit gate
 
 In v1 "commit only on a green build" was a sentence in the orchestrator's prompt. Here `commit` refuses unless:
 
 1. the last `build_all` was green;
-2. all six repositories are as that run left them: same `HEAD`, index, tracked and untracked files
-   (the server's own commits update the entry of the committed repository, so several commits in a row work);
+2. all six repositories are as that run left them: same `HEAD`, index, tracked and untracked files, except untracked
+   files under `.kotlin/` (the server's own commits update the entry of the committed repository, so several commits in
+   a row work);
 3. shared's build inputs are unchanged since the last successful `propagate`. This is by content, so committing shared
    does not require propagating again. A `propagate` run by hand through `scripts/propagate.sh` is not recorded.
 
@@ -89,15 +92,15 @@ repository turns it off in [.claude/settings.json](../.claude/settings.json) wit
 trusted. According to the documentation, calls made by subagents are never moved to the background.
 
 [.mcp.json](../.mcp.json) also sets `timeout` to 2 hours, which bounds one call and keeps the 30-minute idle limit from
-cutting off a long build (this server sends no progress notifications), and `alwaysLoad`, because the agents have no
-`ToolSearch` to load deferred tools with.
+cutting off a long build (this server sends no progress notifications), and `alwaysLoad`, which loads the server's
+tools into context regardless of the tool search setting.
 
 Other limits on the client side:
 
 | Setting | Bounds | Default |
 |---|---|---|
 | `timeout` in the server's `.mcp.json` entry (ms) | wall clock of one call | unset |
-| `MCP_TOOL_TIMEOUT` (ms) | wall clock of one call, all servers | about 28 hours |
+| `MCP_TOOL_TIMEOUT` (ms) | wall clock of one call, all servers | very long |
 | `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (ms, `0` off) | a stdio call with no response or progress | 30 minutes |
 | `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` (ms, `0` off) | when a running call moves to the background | 2 minutes |
 
@@ -110,13 +113,13 @@ project's `.claude/settings.json`, it waited. The same runs used `${CLAUDE_PROJE
 The values in the table are from the Claude Code documentation ([MCP](https://code.claude.com/docs/en/mcp),
 [environment variables](https://code.claude.com/docs/en/env-vars)) for that version; they were not measured.
 
-On the server side every command has a 45 minute limit (`TIMEOUT_S` in `core.py`), after which its process group is
-killed.
+On the server side every build, smoke and `propagate` command has a 45 minute limit (`TIMEOUT_S` in `core.py`), after
+which its process group is killed. Git commands run by the server have a 120 s limit (`GIT_TIMEOUT_S`).
 
 ## Limits
 
-- The Kotlin, javac and Swift parsers are tested on hand-written lines, not on captured failures (see
-  [tests/fixtures](../tests/fixtures/README.md)).
+- The Kotlin, javac, Swift and smoke parsers and the Maven offline message are tested on hand-written lines, not on
+  captured failures (see [tests/fixtures](../tests/fixtures/README.md)).
 - The gate looks at git and shared's inputs. It does not see `~/.m2`, which the harnesses of this series share:
   another harness can replace `shared-android:1.0` or `shared-jvm:1.0` after your `propagate`.
 - Ignored files are not part of the fingerprint.
@@ -128,4 +131,5 @@ killed.
 ## Library versions
 
 Checked against `mcp` 2.3.0 (`MCPServer`, which replaced `FastMCP` in 2.x; the server overrides `MCPServer.call_tool`
-to log refusals; tools return `dict[str, Any]` to get structured output) on Python 3.12.
+to log refusals; tools return `dict[str, Any]` to get structured output, except `git_status` and `git_diff`, which
+return plain strings) on Python 3.12.
