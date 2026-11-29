@@ -28,13 +28,13 @@ cannot drift apart.
 ```mermaid
 flowchart LR
     U([you]) --> O[orchestrator]
-    O -->|Agent| S[shared-agent]
-    O -->|Agent| P[ios-, android-,<br>desktop-, web-agent]
-    O -->|propagate, build_all, commit| K[[kmp MCP server]]
-    S -->|build_shared, smoke_web| K
-    P -->|build_*, smoke_*| K
-    S -.Edit/Write + guard-paths.sh.-> R[(5 project repositories)]
-    P -.Edit/Write + guard-paths.sh.-> R
+    O -->|"Agent"| S[shared-agent]
+    O -->|"Agent"| P[ios-, android-,<br>desktop-, web-agent]
+    O -->|"propagate, build_all, commit"| K[[kmp MCP server]]
+    S -->|"build_shared, smoke_web"| K
+    P -->|"build_*, smoke_*"| K
+    S -.->|"Edit/Write + guard-paths.sh"| R[(5 project repositories)]
+    P -.->|"Edit/Write + guard-paths.sh"| R
     K --> T[Gradle, Xcode,<br>Maven, npm, git]
     T --> R
 ```
