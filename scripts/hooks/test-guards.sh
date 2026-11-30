@@ -45,6 +45,14 @@ check 0 "NotebookEdit inside shared"              "$(mkjson NotebookEdit noteboo
 check 0 "symlink staying inside shared"           "$(mkjson Edit file_path "$S/link-in/commonMain/X.kt")" $G
 check 0 "../ that stays inside shared"            "$(mkjson Edit file_path "$S/shared/../shared/src/X.kt")" $G
 check 2 "Edit in ios repo"                        "$(mkjson Edit file_path "$I/KMP_template_ios/ContentView.swift")" $G
+check 2 "Write a git hook in shared"              "$(mkjson Write file_path "$S/.git/hooks/pre-commit")" $G
+check 2 "Edit .git/config in shared"              "$(mkjson Edit file_path "$S/.git/config")" $G
+check 2 "relative .git path + cwd=shared"         "$(mkjson Write file_path ".git/hooks/post-checkout" "$S")" $G
+check 2 ".git reached through ../"                "$(mkjson Write file_path "$S/shared/../.git/config")" $G
+check 2 ".git inside a nested directory"          "$(mkjson Write file_path "$S/shared/src/.git/config")" $G
+check 2 "a file named .git (worktree pointer)"    "$(mkjson Write file_path "$S/.git")" $G
+check 0 ".gitignore is not .git"                  "$(mkjson Write file_path "$S/.gitignore")" $G
+check 0 "directory named like .github"            "$(mkjson Write file_path "$S/.github/workflows/ci.yml")" $G
 check 2 "../ escape to ios"                       "$(mkjson Edit file_path "$S/../KMP_template_ios/x")" $G
 check 2 "../ escape to /etc"                      "$(mkjson Write file_path "$S/../../../../../../../../etc/hosts")" $G
 check 2 "symlink pointing outside"                "$(mkjson Write file_path "$S/link-out/evil.txt")" $G

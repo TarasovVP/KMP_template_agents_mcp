@@ -180,6 +180,49 @@ def test_nothing_to_commit(harness):
     assert harness.commit("ios", ["file.txt"], "msg")["ok"] is False
 
 
+def plant(repo, tmp_path):
+    """A hook and an fsmonitor command, as a compromised agent could leave in .git; they leave a marker when run."""
+    marker = tmp_path / "ran"
+    script = repo / ".git" / "planted.sh"
+    script.write_text(f"#!/bin/sh\necho $0 >> {marker}\n")
+    script.chmod(0o755)
+    for hook in ("pre-commit", "commit-msg", "post-commit"):
+        (repo / ".git" / "hooks" / hook).write_text(f"#!/bin/sh\necho {hook} >> {marker}\n")
+        (repo / ".git" / "hooks" / hook).chmod(0o755)
+    git(repo, "config", "core.fsmonitor", str(script))
+    return marker
+
+
+def test_planted_hooks_and_fsmonitor_do_not_run(harness, root, tmp_path):
+    repo = root / "KMP_template_ios"
+    marker = plant(repo, tmp_path)
+    git(repo, "config", "core.hooksPath", str(repo / ".git" / "hooks"))
+    change(root, "KMP_template_ios")
+    harness.git_status("ios", "ios")
+    harness.git_diff("ios", "ios")
+    green(harness)
+    assert harness.commit("ios", ["file.txt"], "msg")["ok"]
+    assert not marker.exists(), marker.read_text()
+
+
+def test_scripts_run_with_git_neutralised(harness, root, tmp_path):
+    repo = root / "KMP_template_ios"
+    marker = plant(repo, tmp_path)
+    command = [PY, "-c", "import subprocess; subprocess.run(['git', 'status'], check=True)"]
+    result = harness.run_build("x", "ios", [[command]], [])
+    assert result["ok"] and not marker.exists()
+
+
+def test_commit_passes_no_verify(harness, root, monkeypatch):
+    change(root, "KMP_template_ios")
+    green(harness)
+    seen = []
+    original = harness._git
+    monkeypatch.setattr(harness, "_git", lambda repo, *a, **k: (seen.append(a), original(repo, *a, **k))[1])
+    assert harness.commit("ios", ["file.txt"], "msg")["ok"]
+    assert any(a[0] == "commit" and "--no-verify" in a for a in seen)
+
+
 # --- commit gate
 
 def refused(harness, match):

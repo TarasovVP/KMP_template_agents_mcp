@@ -24,6 +24,13 @@ FORBIDDEN_PARTS = ("xcuserdata", ".idea", "logs", ".build")
 SHARED_INPUTS = ("shared/src", "shared/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts",
                  "gradle.properties", "gradle/libs.versions.toml")
 NOT_KOTLIN_CACHE = ":(exclude).kotlin"
+# A project repository's .git is writable by its agent only through git itself; whatever a hook or a config key
+# planted there must not run with the orchestrator's rights.
+GIT_SAFE = {"core.hooksPath": "/dev/null", "core.fsmonitor": "false"}
+GIT_SAFE_ARGS = [arg for key, value in GIT_SAFE.items() for arg in ("-c", f"{key}={value}")]
+GIT_SAFE_ENV = {"GIT_CONFIG_COUNT": str(len(GIT_SAFE))} | {
+    name: text for n, (key, value) in enumerate(GIT_SAFE.items())
+    for name, text in ((f"GIT_CONFIG_KEY_{n}", key), (f"GIT_CONFIG_VALUE_{n}", value))}
 
 SHARED_TASKS = {"assemble": "assemble", "xcframework": "assembleSharedReleaseXCFramework",
                 "js": ":shared:jsBrowserProductionLibraryDistribution"}
@@ -121,7 +128,7 @@ class Harness:
 
     def _run(self, argv: list[str], cwd: Path, log) -> bool:
         """One command with its output going to the log. It never touches our stdin/stdout, which carry MCP."""
-        env = os.environ | {"KMP_AGENTS_ROOT": str(self.root)}
+        env = os.environ | {"KMP_AGENTS_ROOT": str(self.root)} | GIT_SAFE_ENV   # git in the scripts too
         try:
             process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log,
                                        stderr=subprocess.STDOUT, start_new_session=True)
@@ -229,7 +236,7 @@ class Harness:
 
     def _git(self, repo: str, *args: str, check: bool = True, literal: bool = False) -> str:
         """literal: paths given by a caller are file names, never patterns."""
-        argv = ["git", "-C", str(self.repo(repo)), "--no-optional-locks", "-c", "core.quotepath=false",
+        argv = ["git", "-C", str(self.repo(repo)), "--no-optional-locks", *GIT_SAFE_ARGS, "-c", "core.quotepath=false",
                 *(["--literal-pathspecs"] if literal else []), *args]
         done = subprocess.run(argv, capture_output=True, stdin=subprocess.DEVNULL, timeout=GIT_TIMEOUT_S)
         if check and done.returncode != 0:
@@ -350,7 +357,7 @@ class Harness:
         try:
             if present:
                 self._git(repo, "add", "-A", "--", *present, literal=True)
-            self._git(repo, "commit", "-q", "-m", message, "--", *files, literal=True)
+            self._git(repo, "commit", "-q", "--no-verify", "-m", message, "--", *files, literal=True)
         except RuntimeError as error:
             return {"ok": False, "repo": repo, "commit": None, "files": files, "error": str(error)}
         state["repos"][repo] = self._fingerprint(repo)   # only this repository moved: the rest must still match

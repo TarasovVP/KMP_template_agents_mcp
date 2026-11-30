@@ -17,6 +17,12 @@ cwd="$(json_get cwd)"; [ -n "$cwd" ] || cwd="$PWD"
 root="$(resolve_path "$HARNESS_ROOT/$DIR" "/")"
 target="$(resolve_path "$file" "$cwd")"
 
+# A repository's .git (hooks, config) is executed by git later with other rights: never writable.
+case "/${target#"$root"}/" in
+  */.git/*) deny "DENIED: $file (-> $target) is inside a .git directory. Hooks and git config run later with other
+rights, so the agents never edit them. Describe the needed edit in the NOT_DONE field of your report." ;;
+esac
+
 case "$target/" in
   "$root"/*) exit 0 ;;
 esac
