@@ -264,6 +264,16 @@ def test_gate_changed_after_green(harness, root, edit):
     refused(harness, "changed since")
 
 
+def test_gate_edit_during_build_all_is_not_blessed(harness, root, monkeypatch):
+    change(root, "KMP_template_ios")
+    edit = [PY, "-c", f"open({str(root / 'KMP_template_ios' / 'file.txt')!r}, 'w').write('edited mid-build\\n')"]
+    monkeypatch.setattr(harness, "build_plan", lambda: fake_plan(android=("android", [[edit]], [])))
+    assert harness.propagate()["ok"]
+    assert harness.build_all()["ok"]
+    assert (root / "KMP_template_ios" / "file.txt").read_text() == "edited mid-build\n"
+    refused(harness, "changed since the last green build_all.*ios")
+
+
 def test_gate_allows_several_repos_in_a_row(harness, root):
     for repo in ("KMP_template_ios", "KMP_template_web"):
         change(root, repo)

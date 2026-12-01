@@ -219,6 +219,7 @@ class Harness:
         state = self._state() | {"green": False}
         self._save(state)
         stamp = stamp or new_stamp()
+        repos = {name: self._fingerprint(name) for name in REPO_DIRS}   # before the builds: what they get to see
         projects = []
         for name, (repo, stages, toolchains) in self.build_plan().items():
             announce(name)
@@ -229,7 +230,7 @@ class Harness:
             projects.append(project)
         ok = all(p["ok"] for p in projects)
         if ok:
-            self._save(state | {"green": True, "repos": {name: self._fingerprint(name) for name in REPO_DIRS}})
+            self._save(state | {"green": True, "repos": repos})
         return {"ok": ok, "projects": projects}
 
     # --- git
