@@ -22,7 +22,8 @@ const firstLine = (e) => String(e && e.stack ? e.name + ': ' + e.message : e).sp
 const report = (msg) => console.error(`SMOKE FAIL (web/${mode}): behaviour is broken, not the build: ${msg}`);
 const fail = (msg) => { report(msg); process.exit(1); };
 
-if (mode === 'browser' && typeof globalThis.navigator === 'undefined') {
+// Always: Node 21+ has a navigator of its own (userAgent "Node.js/<major>"), which would make shared see Node.
+if (mode === 'browser') {
   Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'web-smoke' }, configurable: true });
 }
 

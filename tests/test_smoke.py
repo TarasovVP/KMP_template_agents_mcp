@@ -10,8 +10,8 @@ import pytest
 SMOKE = Path(__file__).resolve().parent.parent / "kmp_mcp" / "scripts" / "smoke"
 
 
-def run(argv, root, path_prefix=None):
-    env = os.environ | {"KMP_AGENTS_ROOT": str(root)}
+def run(argv, root, path_prefix=None, extra_env=None):
+    env = os.environ | {"KMP_AGENTS_ROOT": str(root)} | (extra_env or {})
     if path_prefix:
         env["PATH"] = f"{path_prefix}{os.pathsep}{env['PATH']}"
     return subprocess.run(argv, capture_output=True, text=True, timeout=120, env=env)
@@ -30,7 +30,7 @@ WEB_API = {
 }
 
 
-def web_smoke(tmp_path, mode, api, extra_js="", extra_dts=""):
+def web_smoke(tmp_path, mode, api, extra_js="", extra_dts="", extra_env=None):
     package = tmp_path / "KMP_template_web" / "node_modules" / "KMP_template_shared-shared"
     package.mkdir(parents=True)
     (tmp_path / "KMP_template_web" / "package.json").write_text("{}")
@@ -39,7 +39,7 @@ def web_smoke(tmp_path, mode, api, extra_js="", extra_dts=""):
         "".join(f"export function {name}() {{ {body} }}\n" for name, (body, _) in api.items()) + extra_js)
     (package / "index.d.ts").write_text(
         "".join(f"export declare function {name}(): {kind};\n" for name, (_, kind) in api.items()) + extra_dts)
-    return run(["bash", str(SMOKE / "web-smoke.sh"), mode], tmp_path)
+    return run(["bash", str(SMOKE / "web-smoke.sh"), mode], tmp_path, extra_env=extra_env)
 
 
 def fails(done):
@@ -62,6 +62,28 @@ def test_web_calls_and_prints_every_function_without_arguments(tmp_path, mode):
     assert f"getDeviceModel() = {'Browser' if mode == 'browser' else 'Node'}" in lines
     assert "echo" not in done.stdout and "Thing" not in done.stdout
     assert lines[-1] == f"SMOKE OK (web/{mode})"
+
+
+def with_builtin_navigator(tmp_path):
+    """What Node 21+ looks like: a navigator exists before the smoke starts, and says Node."""
+    preload = tmp_path / "builtin-navigator.mjs"
+    preload.write_text("Object.defineProperty(globalThis, 'navigator',"
+                       " { value: { userAgent: 'Node.js/22' }, configurable: true });\n")
+    return {"NODE_OPTIONS": f"--import {preload}"}
+
+
+@needs_node
+def test_web_browser_mode_stubs_navigator_even_if_node_has_one(tmp_path):
+    done = web_smoke(tmp_path, "browser", WEB_API, extra_env=with_builtin_navigator(tmp_path))
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "getDeviceModel() = Browser" in done.stdout.splitlines()
+
+
+@needs_node
+def test_web_node_mode_keeps_the_navigator_it_finds(tmp_path):
+    done = web_smoke(tmp_path, "node", WEB_API, extra_env=with_builtin_navigator(tmp_path))
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "getDeviceModel() = Node" in done.stdout.splitlines()
 
 
 @needs_node
