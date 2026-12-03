@@ -22,13 +22,32 @@ shared_dirty() { (cd "$SHARED" && git status --porcelain | grep -v '^?? \.kotlin
 
 revert_shared() { (cd "$SHARED" && git checkout -- "$SRC_REL"); }
 
+# The run leaves marker artifacts in ~/.m2, the iOS package and the JS dist. Reverting the source makes the
+# "propagated" record in the commit gate match again, so after an abnormal exit the record is cleared: the next
+# commit then needs a new propagate().
+STATE="$ROOT/logs/mcp-state.json"
+clear_propagated() {
+  [ -f "$STATE" ] || return 0
+  python3 - "$STATE" <<'PY' 2>/dev/null || rm -f "$STATE"
+import json, sys
+path = sys.argv[1]
+state = json.load(open(path))
+state["propagated"] = None
+json.dump(state, open(path, "w"), indent=2)
+PY
+  echo "WARNING: the run did not finish, so marker artifacts may remain in ~/.m2, the iOS package and the JS dist." >&2
+  echo "The 'propagated' record is cleared: run propagate() and build_all() again before any commit." >&2
+}
+
 # Always restore shared; fail if the tree is not clean afterwards.
 cleanup() {
   local rc=$?
   revert_shared
+  [ "$rc" -eq 0 ] || clear_propagated
   if [ -n "$(shared_dirty)" ]; then
     echo "ERROR: shared working tree is not clean after the run:" >&2
     shared_dirty >&2
+    [ "$rc" -eq 0 ] && clear_propagated
     exit 1
   fi
   exit "$rc"

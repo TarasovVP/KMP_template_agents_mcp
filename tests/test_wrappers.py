@@ -1,7 +1,9 @@
 """The shell side: wrappers under scripts/ find the packaged scripts and pass them the harness root."""
+import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -64,3 +66,47 @@ def test_no_packaged_script_reaches_back_into_the_repository():
     for path in PACKAGED.rglob("*.sh"):
         code = "\n".join(line for line in path.read_text().splitlines() if not line.lstrip().startswith("#"))
         assert "root.sh" not in code and "$ROOT/scripts" not in code, path
+
+
+# --- check-propagation.sh: an aborted run must not leave the commit gate satisfied ---
+
+SRC_REL = "shared/src/commonMain/kotlin/com/tarasovvp/kmptemplate/SystemInfo.kt"
+
+
+@pytest.fixture
+def aborted_run(tmp_path):
+    """check-propagation.sh next to a propagate.sh that fails, over a fake harness with a recorded propagation."""
+    root = tmp_path.resolve() / "harness"
+    shared = root / "KMP_template_shared"
+    (shared / SRC_REL).parent.mkdir(parents=True)
+    (shared / SRC_REL).write_text('val greeting = "Hello from KMP module!"\n')
+    for cmd in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@e.x", "commit", "-qm", "i"]):
+        subprocess.run(["git", "-C", str(shared), *cmd], check=True, capture_output=True)
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    shutil.copy(PACKAGED / "check-propagation.sh", scripts)
+    (scripts / "propagate.sh").write_text("echo stub propagate failing >&2\nexit 1\n")
+    state = root / "logs" / "mcp-state.json"
+    state.parent.mkdir()
+    state.write_text(json.dumps({"green": True, "propagated": "abc123", "repos": {}}))
+    return root, scripts / "check-propagation.sh", state
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the script uses BSD sed -i ''")
+def test_aborted_propagation_check_clears_the_propagated_record(aborted_run):
+    root, script, state = aborted_run
+    done = run(["bash", str(script)], {"KMP_AGENTS_ROOT": str(root)})
+    assert done.returncode != 0
+    saved = json.loads(state.read_text())
+    assert saved["propagated"] is None and saved["green"] is True   # only the record the gate checks is touched
+    assert "run propagate()" in done.stderr and "marker artifacts" in done.stderr
+    assert (root / "KMP_template_shared" / SRC_REL).read_text() == 'val greeting = "Hello from KMP module!"\n'
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the script uses BSD sed -i ''")
+def test_refusing_to_start_leaves_the_record_alone(aborted_run):
+    root, script, state = aborted_run
+    (root / "KMP_template_shared" / "dirty.txt").write_text("x\n")   # a dirty shared tree: nothing was run
+    done = run(["bash", str(script)], {"KMP_AGENTS_ROOT": str(root)})
+    assert done.returncode == 1 and "refusing to start" in done.stderr
+    assert json.loads(state.read_text())["propagated"] == "abc123"
