@@ -121,6 +121,20 @@ def test_orchestrator_text_names_only_its_tools():
     assert mentioned_tools(parts("orchestrator")[1]) <= set(policy.tools_for("orchestrator"))
 
 
+def test_orchestrator_reports_build_file_changes_separately():
+    body = parts("orchestrator")[1]
+    for name in ("Gradle", "package.json", "pom.xml", "Xcode build phases"):
+        assert name in body
+    assert "Build files changed for human review" in body.split("## Final answer")[1]
+
+
+def test_readme_says_the_tool_boundary_is_not_a_sandbox():
+    limitations = (REPO / "README.md").read_text().split("## Limitations")[1].split("## Shared machine state")[0]
+    assert "not a sandbox" in limitations
+    for name in ("Gradle", "package.json", "pom.xml", "Xcode"):
+        assert name in limitations
+
+
 def test_every_canary_is_different():
     canaries = [re.search(r"SKILL-\S+", p.read_text())[0] for p in SKILLS.glob("*/SKILL.md")]
     assert len(set(canaries)) == len(canaries) == 5

@@ -16,6 +16,7 @@ You are the orchestrator in the harness root. Read `CLAUDE.md` in the root. You 
 6. **Verify the reports; do not take them on faith.** For each report:
    - `FILES_CHANGED` against `git_status(repo)` and `git_diff(repo)`: are there changes beyond the declared ones or outside the agent's directory (the diff leaves out new files: Read those that `git_status` lists);
    - `VERIFIED_BY` - confirm with the `build_all()` result, not the agent's words;
+   - **Build files.** Gradle scripts (`*.gradle.kts`, the wrapper, `gradle/`), the `scripts` of `package.json`, `pom.xml` and Xcode build phases (`project.pbxproj`) run arbitrary commands during a build, so the tool boundary is not a sandbox. Look in `git_status` and `git_diff` for changes to such files, whether the agent declared them or not.
    - `CONTRACT` - check against the real API (`exported_api(platform="swift")`, `exported_api(platform="js")`, `contract()`); `NOT_DONE` and `RISKS` - work out who to hand them to.
 7. **Commits:** `commit(repo, paths, message)` in each changed repository.
    If `Packages/KMPTemplate/.shared-rev` changed in ios, commit shared first, then commit `.shared-rev` together with the XCFramework, and in the message state the shared revision (`shared_rev` from `contract()`) and the short hash of shared: the one the shared commit returned (`shared_head` from `contract()` if shared had nothing to commit).
@@ -28,3 +29,4 @@ You are the orchestrator in the harness root. Read `CLAUDE.md` in the root. You 
 
 ## Final answer
 What was done per repository (commit hashes), the final `build_all()` table, unresolved `RISKS` and `NOT_DONE`.
+Then a separate section **Build files changed for human review**: every changed Gradle script, `package.json` `scripts` entry, `pom.xml` and Xcode build phase, with repository, path and what changed. Write "none" if there are none. Never fold these into the general list.

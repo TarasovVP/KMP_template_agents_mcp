@@ -111,6 +111,12 @@ v3 of this series will run one server per role.
 (do it yourself), build iOS in Release, run `mvn test`, read history with `git log` or `git show`, and `git restore` a
 file.
 
+**The tool boundary is not a sandbox.** `build_*`, `smoke_*`, `propagate` and `build_all` run files that the owning agent
+may edit: Gradle scripts, the `scripts` of `package.json`, `pom.xml` plugins and Xcode build phases. Those run
+arbitrary commands with your rights during a build, so an agent that edits them can run anything through a build tool.
+The harness does not make these files read-only. Instead the orchestrator lists every change to such files separately
+in its final report (see `.claude/agents/orchestrator.md`), and you review that list before you trust the build.
+
 **Other:**
 
 - The edit guard covers Edit and Write only. Read is not limited to the harness root.
