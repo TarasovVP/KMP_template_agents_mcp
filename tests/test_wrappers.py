@@ -110,3 +110,83 @@ def test_refusing_to_start_leaves_the_record_alone(aborted_run):
     done = run(["bash", str(script)], {"KMP_AGENTS_ROOT": str(root)})
     assert done.returncode == 1 and "refusing to start" in done.stderr
     assert json.loads(state.read_text())["propagated"] == "abc123"
+
+
+# --- propagate.sh: a missing header or .d.ts must fail, not write an empty hash ---
+
+SLICES = ("ios-arm64", "ios-arm64_x86_64-simulator")
+
+
+def commit_all(repo):
+    for cmd in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@e.x", "commit", "-qm", "i"]):
+        subprocess.run(["git", "-C", str(repo), *cmd], check=True, capture_output=True)
+
+
+@pytest.fixture
+def propagation(tmp_path):
+    """A harness whose Gradle and Maven are stubs, with the artifacts a real build leaves behind."""
+    root = tmp_path.resolve() / "harness"
+    shared = root / "KMP_template_shared"
+    (shared / "shared" / "src" / "commonMain").mkdir(parents=True)
+    (shared / "shared" / "src" / "commonMain" / "A.kt").write_text("val a = 1\n")
+    (shared / "gradlew").write_text("#!/bin/sh\nexit 0\n")
+    (shared / "gradlew").chmod(0o755)
+    commit_all(shared)
+    framework = shared / "shared" / "build" / "XCFrameworks" / "release" / "shared.xcframework"
+    for slice in SLICES:
+        header = framework / slice / "shared.framework" / "Headers" / "shared.h"
+        header.parent.mkdir(parents=True)
+        header.write_text(f"// {slice}\n")
+    dist = shared / "shared" / "build" / "dist" / "js" / "productionLibrary"
+    dist.mkdir(parents=True)
+    (dist / "package.json").write_text('{"dependencies": {}}')
+    (dist / "shared.d.ts").write_text("export declare function getInfo(): string;\n")
+    (root / "KMP_template_web").mkdir()
+    (root / "KMP_template_web" / "package.json").write_text('{"dependencies": {}}')
+    ios = root / "KMP_template_ios"
+    (ios / "Packages" / "KMPTemplate").mkdir(parents=True)
+    (ios / "Packages" / "KMPTemplate" / "Package.swift").write_text("// package\n")
+    commit_all(ios)
+    (root / "KMP_template_desktop").mkdir()
+    bin = tmp_path / "bin"
+    bin.mkdir()
+    (bin / "mvn").write_text("#!/bin/sh\nexit 0\n")
+    (bin / "mvn").chmod(0o755)
+    return root, {"KMP_AGENTS_ROOT": str(root), "PATH": f"{bin}{os.pathsep}{os.environ['PATH']}"}
+
+
+needs_node_and_shasum = pytest.mark.skipif(not (shutil.which("node") and shutil.which("shasum")),
+                                           reason="needs node and shasum")
+
+
+@needs_node_and_shasum
+def test_propagate_writes_the_contract_when_everything_is_there(propagation):
+    root, env = propagation
+    done = run(["bash", str(PACKAGED / "propagate.sh")], env)
+    assert done.returncode == 0, done.stdout + done.stderr
+    lines = (root / "logs" / "contract.txt").read_text().splitlines()
+    hashes = [line.rsplit(": ", 1)[1] for line in lines if line.startswith(("shared.h", "shared.d.ts"))]
+    assert len(hashes) == 3 and all(len(h) == 64 for h in hashes)
+
+
+@needs_node_and_shasum
+@pytest.mark.parametrize("slice", SLICES)
+def test_propagate_fails_on_a_missing_header(propagation, slice):
+    root, env = propagation
+    header = (root / "KMP_template_shared" / "shared" / "build" / "XCFrameworks" / "release" / "shared.xcframework"
+              / slice / "shared.framework" / "Headers" / "shared.h")
+    header.unlink()
+    done = run(["bash", str(PACKAGED / "propagate.sh")], env)
+    expected = root / "KMP_template_ios" / "Packages" / "KMPTemplate" / "shared.xcframework" / slice \
+        / "shared.framework" / "Headers" / "shared.h"
+    assert done.returncode == 1 and f"missing {expected}" in done.stderr.splitlines()
+    assert not (root / "logs" / "contract.txt").exists()
+
+
+@needs_node_and_shasum
+def test_propagate_fails_on_a_missing_d_ts(propagation):
+    root, env = propagation
+    (root / "KMP_template_shared" / "shared" / "build" / "dist" / "js" / "productionLibrary" / "shared.d.ts").unlink()
+    done = run(["bash", str(PACKAGED / "propagate.sh")], env)
+    assert done.returncode == 1 and "missing /" in done.stderr and ".d.ts" in done.stderr
+    assert not (root / "logs" / "contract.txt").exists()

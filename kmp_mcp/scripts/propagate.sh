@@ -79,6 +79,16 @@ fi
 
 echo "==> web: nothing to do (node_modules/KMP_template_shared-shared is a symlink)"
 
+echo "==> contract: the artifacts the consumers read must exist"
+HEADERS=""
+for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+  header="$IOS_PKG/shared.xcframework/$slice/shared.framework/Headers/shared.h"
+  [ -f "$header" ] || { echo "missing $header" >&2; exit 1; }
+  HEADERS="$HEADERS $slice"
+done
+d_ts="$(ls "$JS_DIST"/*.d.ts 2>/dev/null | head -n1)"
+[ -n "$d_ts" ] && [ -f "$d_ts" ] || { echo "missing $JS_DIST/*.d.ts" >&2; exit 1; }
+
 echo "==> contract fingerprint"
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 dirty=""
@@ -87,10 +97,9 @@ if [ -n "$(cd "$SHARED" && git status --porcelain | grep -v '^?? \.kotlin/')" ];
   echo "generated: $(date '+%Y-%m-%d %H:%M:%S')"
   echo "shared HEAD: $(cd "$SHARED" && git rev-parse --short HEAD)$dirty"
   echo "shared rev: $REV"
-  for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+  for slice in $HEADERS; do
     echo "shared.h $slice: $(sha "$IOS_PKG/shared.xcframework/$slice/shared.framework/Headers/shared.h")"
   done
-  d_ts="$(ls "$JS_DIST"/*.d.ts 2>/dev/null | head -n1)"
-  echo "$(basename "${d_ts:-missing.d.ts}"): $( [ -n "$d_ts" ] && sha "$d_ts" || echo MISSING )"
+  echo "$(basename "$d_ts"): $(sha "$d_ts")"
 } > "$CONTRACT"
 cat "$CONTRACT"
