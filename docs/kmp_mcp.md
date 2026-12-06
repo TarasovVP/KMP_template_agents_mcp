@@ -73,8 +73,9 @@ In v1 "commit only on a green build" was a sentence in the orchestrator's prompt
 `build_all` from the command line records it too.
 
 `commit` takes explicit paths relative to the repository: no `.`, options, globs or pathspec magic, nothing outside the
-repository, and never anything under `xcuserdata/`, `.idea/`, `logs/` or `.build/` (also checked for every file inside a
-directory you pass). Other staged files stay staged and are not committed. There are no push, reset or checkout tools.
+repository, and never anything under `xcuserdata/` or `.idea/` (at any depth), nor under `logs/` or `.build/` at the root of the
+harness repository (also checked for every file inside a directory you pass). A `logs/` directory deeper in a path, for
+example `src/logs/LogScreen.kt`, is an ordinary name. Other staged files stay staged and are not committed. There are no push, reset or checkout tools.
 
 ## Denials
 

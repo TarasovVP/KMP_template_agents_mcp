@@ -151,12 +151,45 @@ def test_commit_directory_with_new_and_deleted_files(harness, root):
 
 @pytest.mark.parametrize("path", [
     ".", "", "-A", "*.txt", "file?.txt", ":/", "../KMP_template_web/file.txt", "/etc/hosts",
-    "xcuserdata/a", "App.xcodeproj/xcuserdata/a", ".idea/x", "logs/x", ".build/x",
+    "xcuserdata/a", "App.xcodeproj/xcuserdata/a", ".idea/x", "src/.idea/x",
 ])
 def test_forbidden_paths(harness, path):
     green(harness)
     with pytest.raises(Denied):
         harness.commit("ios", [path], "msg")
+
+
+@pytest.mark.parametrize("path", ["logs/x", "logs/2026/x.log", ".build/x", "xcuserdata/a", "docs/.idea/x"])
+def test_forbidden_paths_in_the_harness_repository(harness, path):
+    green(harness)
+    with pytest.raises(Denied):
+        harness.commit("harness", [path], "msg")
+
+
+@pytest.mark.parametrize("repo, path", [("android", "app/src/main/java/logs/LogScreen.kt"),
+                                        ("ios", "App/logs/Log.swift"), ("ios", "logs/Log.swift"),
+                                        ("web", "src/.build/tool.js")])
+def test_logs_and_build_are_ordinary_names_below_the_harness_root(harness, root, repo, path):
+    file = root / harness.repo(repo).relative_to(root) / path
+    file.parent.mkdir(parents=True)
+    file.write_text("x\n")
+    green(harness)
+    result = harness.commit(repo, [path], "msg")
+    assert result["ok"] and result["files"] == [path]
+
+
+@pytest.mark.parametrize("path", ["docs/logs/notes.md", "kmp_mcp/.build/x.py"])
+def test_nested_logs_and_build_pass_the_path_check_in_the_harness_too(harness, path):
+    # (the harness .gitignore still keeps such directories out of git; the path check must not be what says no)
+    assert harness._check_path("harness", path) == path
+
+
+def test_directory_with_logs_inside_is_committable(harness, root):
+    nested = root / "KMP_template_android" / "src" / "logs"
+    nested.mkdir(parents=True)
+    (nested / "LogScreen.kt").write_text("x\n")
+    green(harness)
+    assert harness.commit("android", ["src"], "msg")["files"] == ["src/logs/LogScreen.kt"]
 
 
 def test_forbidden_file_inside_a_committed_directory(harness, root):

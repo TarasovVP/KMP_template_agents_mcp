@@ -19,7 +19,8 @@ GIT_TIMEOUT_S = 120
 TAIL_LINES = 30
 MAX_OUTPUT = 40_000          # characters of git output handed to a model
 PROJECTS = ("shared", "android", "desktop", "ios", "web")   # build_all order, as in v1
-FORBIDDEN_PARTS = ("xcuserdata", ".idea", "logs", ".build")
+FORBIDDEN_PARTS = ("xcuserdata", ".idea")         # in any path component of any repository
+HARNESS_ONLY_FORBIDDEN = ("logs", ".build")        # the harness's own state, only at the root of the harness repository
 # What determines the artifacts the consumers get: propagate.sh's REV_PATHS, all source sets included.
 SHARED_INPUTS = ("shared/src", "shared/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts",
                  "gradle.properties", "gradle/libs.versions.toml")
@@ -314,13 +315,14 @@ class Harness:
             raise Denied(f"'{path}' is not a path inside the {repo} repository (the repository root is not accepted).",
                          path)
         relative = os.path.relpath(full, base)
-        self._check_parts(relative)
+        self._check_parts(repo, relative)
         return relative
 
     @staticmethod
-    def _check_parts(relative: str) -> None:
-        for part in Path(relative).parts:
-            if part in FORBIDDEN_PARTS:
+    def _check_parts(repo: str, relative: str) -> None:
+        parts = Path(relative).parts
+        for index, part in enumerate(parts):
+            if part in FORBIDDEN_PARTS or (repo == "harness" and index == 0 and part in HARNESS_ONLY_FORBIDDEN):
                 raise Denied(f"'{relative}' is under {part}/, which is never committed.", relative)
 
     def _check_gate(self) -> dict:
@@ -350,7 +352,7 @@ class Harness:
         if not files:
             return {"ok": False, "repo": repo, "commit": None, "files": [], "error": "nothing to commit in these paths"}
         for name in files:
-            self._check_parts(name)
+            self._check_parts(repo, name)
         state = self._check_gate()
         base = self.repo(repo)
         indexed = set(self._files(repo, "ls-files", "-z"))
