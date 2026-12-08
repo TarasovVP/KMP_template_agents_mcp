@@ -311,7 +311,7 @@ class Harness:
         if not path or path.startswith(("-", ":")) or any(c in path for c in "*?[]\0"):
             raise Denied(f"'{path}' is not an explicit path (no options, pathspec magic or globs).", path)
         full = os.path.normpath(os.path.join(base, path))
-        if not is_inside(full, base) or os.path.realpath(full) == str(base):
+        if not is_inside(full, base) or os.path.realpath(full) == os.path.realpath(base):
             raise Denied(f"'{path}' is not a path inside the {repo} repository (the repository root is not accepted).",
                          path)
         relative = os.path.relpath(full, base)

@@ -208,6 +208,29 @@ def test_symlink_out_of_the_repo(harness, root):
         harness.commit("ios", ["out/x"], "msg")
 
 
+@pytest.mark.parametrize("path", [".", "./", "sub/..", "KMP_template_web/.."])
+def test_symlinked_project_directory_does_not_accept_its_root(harness, root, path):
+    real = root / "elsewhere" / "web"
+    real.parent.mkdir()
+    (root / "KMP_template_web").rename(real)
+    os.symlink(real, root / "KMP_template_web")
+    (real / "other.txt").write_text("x\n")
+    green(harness)
+    with pytest.raises(Denied, match="repository root"):
+        harness.commit("web", [path], "msg")
+    assert git(real, "log", "--oneline").count("\n") == 1   # nothing was committed
+
+
+def test_symlinked_project_directory_still_commits_explicit_files(harness, root):
+    real = root / "elsewhere" / "web"
+    real.parent.mkdir()
+    (root / "KMP_template_web").rename(real)
+    os.symlink(real, root / "KMP_template_web")
+    change(root, "KMP_template_web")
+    green(harness)
+    assert harness.commit("web", ["file.txt"], "msg")["files"] == ["file.txt"]
+
+
 def test_nothing_to_commit(harness):
     green(harness)
     assert harness.commit("ios", ["file.txt"], "msg")["ok"] is False
