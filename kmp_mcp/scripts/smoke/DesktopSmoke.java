@@ -65,9 +65,11 @@ public class DesktopSmoke {
             }
             System.out.println(name + "() = " + value);
             Check check = specific.get(name);
-            if ("".equals(value)) {
+            if (value == null) {
+                broken(name + "() returned null");
+            } else if (value.isEmpty()) {
                 broken(name + "() returned an empty string");
-            } else if (check != null && (value == null || !check.accepts().test(value))) {
+            } else if (check != null && (!check.accepts().test(value))) {
                 broken(name + "() returned \"" + value + "\", expected " + check.expected());
             }
         }

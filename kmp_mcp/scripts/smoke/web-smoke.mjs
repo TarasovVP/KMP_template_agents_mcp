@@ -66,7 +66,8 @@ for (const name of names) {
   }
   console.log(`${name}() = ${value}`);
   const [accepts, expected] = specific[name] ?? [];
-  if (value === '') broken(`${name}() returned an empty string`);
+  if (value === null || value === undefined) broken(`${name}() returned ${value}`);
+  else if (value === '') broken(`${name}() returned an empty string`);
   else if (accepts && !accepts(value)) broken(`${name}() returned ${JSON.stringify(value)}, expected ${expected}`);
 }
 if (failures) process.exit(1);

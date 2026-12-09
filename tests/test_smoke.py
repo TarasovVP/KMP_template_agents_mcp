@@ -99,6 +99,25 @@ def test_web_fails_when_a_new_function_throws_or_returns_nothing(tmp_path, body,
 
 
 @needs_node
+@pytest.mark.parametrize("body, said", [("return null;", "null"), ("return undefined;", "undefined"), ("", "undefined"),
+                                        ("return Promise.resolve(null);", "null")])
+def test_web_fails_when_a_new_function_returns_null_or_undefined(tmp_path, body, said):
+    api = WEB_API | {"getBroken": (body, "string"), "getTimeZone": ("return 'Europe/Kyiv';", "string")}
+    done = web_smoke(tmp_path, "node", api)
+    assert done.returncode == 1
+    [failure] = fails(done)
+    assert "getBroken() returned " + said in failure
+    assert "getTimeZone() = Europe/Kyiv" in done.stdout
+
+
+@needs_node
+@pytest.mark.parametrize("name", ["getInfo", "getDeviceModel", "getOsVersion"])
+def test_web_fails_when_a_specific_function_returns_null(tmp_path, name):
+    done = web_smoke(tmp_path, "node", WEB_API | {name: ("return null;", "string")})
+    assert done.returncode == 1 and any(name in line for line in fails(done))
+
+
+@needs_node
 def test_web_fails_when_a_declared_function_is_not_exported(tmp_path):
     done = web_smoke(tmp_path, "node", WEB_API, extra_dts="export declare function getGhost(): string;\n")
     assert done.returncode == 1 and "getGhost()" in fails(done)[0]
@@ -170,6 +189,22 @@ def test_desktop_fails_when_a_new_method_throws_or_returns_nothing(tmp_path, bod
     [failure] = fails(done)
     assert "getBroken()" in failure and said in failure
     assert "getTimeZone() = Europe/Kyiv" in done.stdout
+
+
+@needs_jdk
+def test_desktop_fails_when_a_new_method_returns_null(tmp_path):
+    done = desktop_smoke(tmp_path, DESKTOP_API | {"getBroken": "return null;", "getTimeZone": 'return "Europe/Kyiv";'})
+    assert done.returncode == 1
+    [failure] = fails(done)
+    assert "getBroken() returned null" in failure
+    assert "getTimeZone() = Europe/Kyiv" in done.stdout
+
+
+@needs_jdk
+@pytest.mark.parametrize("name", ["getInfo", "getDeviceModel", "getOsVersion"])
+def test_desktop_fails_when_a_specific_method_returns_null(tmp_path, name):
+    done = desktop_smoke(tmp_path, DESKTOP_API | {name: "return null;"})
+    assert done.returncode == 1 and any(name in line and "null" in line for line in fails(done))
 
 
 @needs_jdk
