@@ -126,7 +126,10 @@ which its process group is killed. Git commands run by the server have a 120 s l
 - Ignored files are not part of the fingerprint.
 - The fingerprint is taken when `build_all` finishes: an edit made while it runs counts as built. Run it only when no agent
   is still working.
-- `exported_api` is a line-based reading of generated files, not a compiler front end.
+- `exported_api` is a line-based reading of generated files, not a compiler front end. For `js` it understands only the
+  flat form `export declare function name(...)`. A `.d.ts` with `export declare namespace a.b { ... }` or with class
+  bodies is read wrongly: keywords such as `class` or `function` come out as member names and a dotted namespace is cut
+  at its first dot. If shared starts exporting classes or packages to JS, check the `.d.ts` itself.
 - If the server process is killed during a build, the build keeps running.
 
 ## Library versions
