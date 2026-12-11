@@ -124,8 +124,8 @@ which its process group is killed. Git commands run by the server have a 120 s l
 - The gate looks at git and shared's inputs. It does not see `~/.m2`, which the harnesses of this series share:
   another harness can replace `shared-android:1.0` or `shared-jvm:1.0` after your `propagate`.
 - Ignored files are not part of the fingerprint.
-- The fingerprint is taken when `build_all` finishes: an edit made while it runs counts as built. Run it only when no agent
-  is still working.
+- The fingerprint is taken before `build_all` starts, so an edit made while it runs is not counted as built and the
+  gate asks for a new `build_all`. Run it only when no agent is still working, or the run is wasted.
 - `exported_api` is a line-based reading of generated files, not a compiler front end. For `js` it understands only the
   flat form `export declare function name(...)`. A `.d.ts` with `export declare namespace a.b { ... }` or with class
   bodies is read wrongly: keywords such as `class` or `function` come out as member names and a dotted namespace is cut
