@@ -57,7 +57,7 @@ orchestrator can start those five agents. Arguments and results are described in
 ## Requirements
 
 macOS, Xcode, JDK 17, Maven, Node 18+, Android SDK, Python 3.10+ with [uv](https://docs.astral.sh/uv/), and Claude Code.
-Checked with Claude Code 2.1.332, Python 3.12, uv 0.13.10 and `mcp` 2.3.0. (The hook reads its input with `jq` when
+Checked with Claude Code 2.1.353, Python 3.12, uv 0.13.10 and `mcp` 2.3.0. (The hook reads its input with `jq` when
 installed, otherwise with `node`; without `jq` it still blocks, but does not log the refusal.)
 
 ## Install

@@ -105,7 +105,7 @@ Other limits on the client side:
 | `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (ms, `0` off) | a stdio call with no response or progress | 30 minutes |
 | `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` (ms, `0` off) | when a running call moves to the background | 2 minutes |
 
-Checked with Claude Code 2.1.332 in non-interactive mode (`claude -p --agent`, with `CLAUDE_AUTO_BACKGROUND_TASKS=1`,
+Checked with Claude Code 2.1.353 in non-interactive mode (`claude -p --agent`, with `CLAUDE_AUTO_BACKGROUND_TASKS=1`,
 which that mode needs to background anything) and a stand-in server whose tool takes 20 s: with the threshold at 5000 ms
 the call was moved to the background and the model answered without the result; with `0`, set the same way in the
 project's `.claude/settings.json`, it waited. The same runs used `${CLAUDE_PROJECT_DIR:-.}` in the command, `timeout`,
